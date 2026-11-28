@@ -1,68 +1,41 @@
 import { defineRouter } from '#q-app/wrappers'
 import { createRouter, createMemoryHistory, createWebHistory, createWebHashHistory } from 'vue-router'
 import routes from './routes'
-import { useStoreUsuarios } from '../stores/usuarios.js'
-/*
- * If not building with SSR mode, you can
- * directly export the Router instantiation;
- *
- * The function below can be async too; either use
- * async/await or return a Promise which resolves
- * with the Router instance.
- */
+import { useAuthStore } from 'src/stores/auth'
 
-export default defineRouter(function (/* { store, ssrContext } */) {
+export default defineRouter(function ({ store }) {
   const createHistory = process.env.SERVER
     ? createMemoryHistory
-    : (process.env.VUE_ROUTER_MODE === 'history' ? createWebHistory : createWebHashHistory)
+    : process.env.VUE_ROUTER_MODE === 'history'
+      ? createWebHistory
+      : createWebHashHistory
 
   const Router = createRouter({
     scrollBehavior: () => ({ left: 0, top: 0 }),
     routes,
-
-    // Leave this as is and make changes in quasar.conf.js instead!
-    // quasar.conf.js -> build -> vueRouterMode
-    // quasar.conf.js -> build -> publicPath
-    history: createHistory(process.env.VUE_ROUTER_BASE)
+    history: createHistory(process.env.VUE_ROUTER_BASE),
   })
- 
-  // esto es del nuevo beforeEach, por lo del rol 
-Router.beforeEach(async (to, from, next) => {
-  if (to.meta.perfiles) {
-    const useUsuario = useStoreUsuarios();
-    
-const tokenEnStorage = localStorage.getItem('x-token');
 
-let userRole = useUsuario.perfile;
-let token = useUsuario.token;
+  Router.beforeEach((to) => {
+    const auth = useAuthStore(store)
 
-if (tokenEnStorage && !userRole) {
-  try {
-    const persistedStore = JSON.parse(localStorage.getItem('usuarios-store') || '{}');
-    userRole = persistedStore.perfile || '';
-    token = persistedStore.token || tokenEnStorage;
-    // Restaurar manualmente al store
-    if (userRole) useUsuario.perfile = userRole;
-    if (token) useUsuario.token = token;
-  } catch (e) {
-    console.error('Error leyendo store persistido:', e);
-  }
-}
-    console.log('perfil de usuario:', userRole);
-
-    if (!userRole || !token) {
-      useUsuario.eliminarToken();
-      return next('/');
+    // Pantalla de cambio obligatorio: solo con el token que dio el login
+    if (to.meta.cambioPassword) {
+      return auth.tokenCambioPassword ? true : '/login'
     }
 
-    if (to.meta.perfiles.includes(userRole)) {
-      return next();
-    } else {
-      return next('/IndexPage');
-    }
-  }
-  return next();
-});
+    // Login con sesión activa: directo al inicio
+    if (to.path === '/login' && auth.isAuthenticated) return auth.rutaInicio
+
+    // Rutas que piden la sesión de alguien (todas las rutas con matched de layouts)
+    const requiereSesion = to.matched.some((r) => !r.meta.publica)
+    if (requiereSesion && !auth.isAuthenticated) return '/login'
+
+    const roles = to.matched.flatMap((r) => r.meta.roles ?? [])
+    if (roles.length > 0 && !roles.includes(auth.rol)) return auth.rutaInicio
+
+    return true
+  })
 
   return Router
 })

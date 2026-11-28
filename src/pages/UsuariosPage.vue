@@ -1,219 +1,4 @@
 <template>
-  <!-- <q-page class="flex flex-center">
-    <q-card-section>
-      <div class="row items-center q-col-gutter-md">
-        <div class="col-12 col-md-auto">
-          <q-btn-group spread>
-            <q-btn
-              v-for="(config, tipo) in filtrosConfig"
-              :key="tipo"
-              :label="tipo === 'todos' ? 'Todos' : `Por ${config.titulo.split(' ').pop()}`"
-              :icon="config.icono"
-              :color="config.color"
-              @click="cargarListaPor(tipo)"
-              :outline="tipoLista !== tipo"
-            />
-          </q-btn-group>
-        </div>
-
-        <div class="col-12 col-md-auto" v-if="tipoLista !== 'todos' && !filtroActual.esFiltroTexto">
-          <q-btn-toggle
-            v-model="ordenActual"
-            toggle-color="primary"
-            :options="opcionesOrdenamiento"
-            @update:model-value="cargarUsuarios"
-          />
-        </div>
-
-        <div class="col-12 col-md-auto" v-if="filtroActual.esFiltroTexto">
-          <q-select
-            v-model="valorFiltroTexto"
-            :options="opcionesFiltroTexto"
-            option-value="valor"
-            option-label="etiqueta"
-            dense
-            outlined
-            emit-value
-            map-options
-            @update:model-value="actualizarValorFiltro"
-          />
-        </div>
-      </div>
-    </q-card-section>
-
-    <q-card-section>
-      <div class="text-h6 q-mb-md">
-        <q-icon :name="filtroActual.icono" :color="filtroActual.color" />
-        {{ filtroActual.titulo }}
-        <span v-if="filtroActual.esFiltroTexto && valorFiltroTexto">
-          - {{ obtenerEtiquetaFiltroTexto(valorFiltroTexto) }}
-        </span>
-      </div>
-
-      <q-list bordered separator>
-        <q-item
-          v-for="usuario in usuarios"
-          :key="usuario.email"
-          clickable
-          @click="verDetalles(usuario.email)"
-        >
-          <q-item-section>
-            <q-item-label>{{ usuario.nombre }} - {{ usuario.email }}</q-item-label>
-            <q-item-label caption v-if="usuario.valorFiltro !== undefined">
-              {{ obtenerEtiquetaValor(usuario.valorFiltro) }}
-            </q-item-label>
-          </q-item-section>
-        </q-item>
-      </q-list>
-    </q-card-section>
-
-    <div>
-      <q-dialog v-model="mostrarDetalles" persistent>
-        <q-card style="min-width: 350px">
-          <q-card-section>
-            <div class="text-h6">Detalles del Usuario</div>
-          </q-card-section>
-
-          <q-card-section class="q-pt-none" v-if="detallesUsuario">
-            <div class="q-pa-md">
-              <div class="row q-mb-md">
-                <div class="col-4 text-weight-bold">Nombre:</div>
-                <div class="col-8">{{ detallesUsuario.nombre }}</div>
-              </div>
-              <div class="row q-mb-md">
-                <div class="col-4 text-weight-bold">Perfil:</div>
-                <div class="col-8">{{ detallesUsuario.perfil }}</div>
-              </div>
-              <div class="row q-mb-md">
-                <div class="col-4 text-weight-bold">Email:</div>
-                <div class="col-8">{{ detallesUsuario.email }}</div>
-              </div>
-              <div class="row q-mb-md">
-                <div class="col-4 text-weight-bold">Estado:</div>
-                <div class="col-8">{{ detallesUsuario.estado }}</div>
-              </div>
-              <div class="row q-mb-md">
-                <div class="col-4 text-weight-bold">Placa asignada:</div>
-                <div class="col-8">{{ detallesUsuario.placa_asignada }}</div>
-              </div>
-              <div class="row q-mb-md">
-                <div class="col-4 text-weight-bold">Tipo de documento:</div>
-                <div class="col-8">{{ detallesUsuario.tipo_documento }}</div>
-              </div>
-              <div class="row q-mb-md">
-                <div class="col-4 text-weight-bold">Número de documento:</div>
-                <div class="col-8">{{ detallesUsuario.documento }}</div>
-              </div>
-              <div class="row q-mb-md">
-                <div class="col-4 text-weight-bold">Ciudad de expedición:</div>
-                <div class="col-8">{{ detallesUsuario.ciudad_expedicion }}</div>
-              </div>
-              <div class="row q-mb-md">
-                <div class="col-4 text-weight-bold">Fecha de expedición:</div>
-                <div class="col-8">{{ detallesUsuario.fecha_expedicion }}</div>
-              </div>
-              <div class="row q-mb-md">
-                <div class="col-4 text-weight-bold">País de nacimiento:</div>
-                <div class="col-8">{{ detallesUsuario.pais_nacimiento }}</div>
-              </div>
-              <div class="row q-mb-md">
-                <div class="col-4 text-weight-bold">Ciudad de nacimiento:</div>
-                <div class="col-8">{{ detallesUsuario.ciudad_nacimiento }}</div>
-              </div>
-              <div class="row q-mb-md">
-                <div class="col-4 text-weight-bold">Fecha de nacimiento:</div>
-                <div class="col-8">{{ detallesUsuario.fecha_nacimiento }}</div>
-              </div>
-              <div class="row q-mb-md">
-                <div class="col-4 text-weight-bold">Grupo sanguíneo:</div>
-                <div class="col-8">{{ detallesUsuario.grupo_sanguineo_rh }}</div>
-              </div>
-              <div class="row q-mb-md">
-                <div class="col-4 text-weight-bold">Género:</div>
-                <div class="col-8">{{ detallesUsuario.genero }}</div>
-              </div>
-              <div class="row q-mb-md">
-                <div class="col-4 text-weight-bold">Estado civil:</div>
-                <div class="col-8">{{ detallesUsuario.estado_civil }}</div>
-              </div>
-              <div class="row q-mb-md">
-                <div class="col-4 text-weight-bold">Teléfono:</div>
-                <div class="col-8">{{ detallesUsuario.telefono }}</div>
-              </div>
-              <div class="row q-mb-md">
-                <div class="col-4 text-weight-bold">Tipo de licencia:</div>
-                <div class="col-8">{{ detallesUsuario.tipo_licencia }}</div>
-              </div>
-              <div class="row q-mb-md">
-                <div class="col-4 text-weight-bold">Número de licencia:</div>
-                <div class="col-8">{{ detallesUsuario.num_licencia }}</div>
-              </div>
-              <div class="row q-mb-md">
-                <div class="col-4 text-weight-bold">Fecha de expedición:</div>
-                <div class="col-8">{{ detallesUsuario.fecha_expedicion_licencia }}</div>
-              </div>
-              <div class="row q-mb-md">
-                <div class="col-4 text-weight-bold">Fecha vencimiento licencia:</div>
-                <div class="col-8">{{ detallesUsuario.fecha_vencimiento_licencia }}</div>
-              </div>
-              <div class="row q-mb-md">
-                <div class="col-4 text-weight-bold">Viajes realizados:</div>
-                <div class="col-8">{{ detallesUsuario.viajes_realizados }}</div>
-              </div>
-              <div class="row q-mb-md">
-                <div class="col-4 text-weight-bold">Banco:</div>
-                <div class="col-8">{{ detallesUsuario.banco }}</div>
-              </div>
-              <div class="row q-mb-md">
-                <div class="col-4 text-weight-bold">Número de cuenta:</div>
-                <div class="col-8">{{ detallesUsuario.num_cuenta }}</div>
-              </div>
-              <div class="row q-mb-md">
-                <div class="col-4 text-weight-bold">Salario Base:</div>
-                <div class="col-8">{{ detallesUsuario.salario_base }}</div>
-              </div>
-              <div class="row q-mb-md">
-                <div class="col-4 text-weight-bold">Seguridad Social:</div>
-                <div class="col-8">{{ detallesUsuario.sso }}</div>
-              </div>
-            </div>
-
-            <div class="row q-mb-md">
-              <div class="col-4 text-weight-bold">Activación:</div>
-              <div class="col-8">
-                <q-toggle
-                  v-model="isActive"
-                  :color="detallesUsuario.estado === 'activo' ? 'grey' : 'primary'"
-                  @update:model-value="cambiarEstado"
-                />
-              </div>
-            </div>
-            <q-card-actions align="right">
-              <q-btn class="option-button" @click="editar(detallesUsuario)">✏️</q-btn>
-
-              <template
-                v-if="
-                  (perfilUsuario === 'administrador' || perfilUsuario === 'propietario') &&
-                  detallesUsuario.perfil === 'conductor'
-                "
-              >
-                <q-btn
-                  color="teal"
-                  label="Calcular nómina"
-                  size="sm"
-                  @click="abrirCalcularNomina"
-                />
-                <q-btn color="blue" label="Pagar base" size="sm" @click="pagarSalario" />
-              </template>
-            </q-card-actions>
-          </q-card-section>
-
-          <q-card-actions align="right">
-            <q-btn flat label="Cerrar" color="primary" v-close-popup />
-          </q-card-actions>
-        </q-card>
-      </q-dialog> -->
-
   <q-page padding class="bg-grey-2">
     <!-- Filtros -->
     <div class="filter-bar q-mb-md">
@@ -454,23 +239,6 @@
             </div>
           </template>
 
-          <!-- Sección: Banco -->
-          <div class="seccion-titulo q-mt-md">Información bancaria</div>
-          <div class="detalle-fila">
-            <span class="detalle-label">Banco</span>
-            <span class="detalle-valor">{{ detallesUsuario.banco || '—' }}</span>
-          </div>
-          <div class="detalle-fila">
-            <span class="detalle-label">N° cuenta</span>
-            <span class="detalle-valor" style="font-family: monospace">{{
-              detallesUsuario.num_cuenta || '—'
-            }}</span>
-          </div>
-          <div class="detalle-fila">
-            <span class="detalle-label">Seguridad social</span>
-            <span class="detalle-valor">{{ detallesUsuario.sso || '—' }}</span>
-          </div>
-
           <q-separator class="q-my-md" />
 
           <!-- Activación -->
@@ -534,51 +302,6 @@
           />
         </q-card-section>
 
-        <!-- Resultado del cálculo -->
-        <q-card-section v-if="calculoNomina" class="q-pt-none">
-          <q-separator class="q-mb-md" />
-          <div class="text-subtitle2 q-mb-sm">Resumen</div>
-          <div class="row q-mb-xs">
-            <div class="col-7 text-caption text-weight-bold">Viajes del mes:</div>
-            <div class="col-5 text-caption">{{ calculoNomina.total_viajes_mes }}</div>
-          </div>
-          <div class="row q-mb-xs">
-            <div class="col-7 text-caption text-weight-bold">10% total:</div>
-            <div class="col-5 text-caption">
-              {{ formatearPesos(calculoNomina.diez_pcto_total_mes) }}
-            </div>
-          </div>
-          <div class="row q-mb-xs">
-            <div class="col-7 text-caption text-weight-bold">Saldo anticipo:</div>
-            <div class="col-5 text-caption">
-              {{ formatearPesos(calculoNomina.saldo_anticipo_total_mes) }}
-            </div>
-          </div>
-          <div class="row q-mb-xs">
-            <div class="col-7 text-caption text-weight-bold">Préstamos pendientes:</div>
-            <div class="col-5 text-caption">
-              {{ formatearPesos(calculoNomina.total_prestamos_pendientes) }}
-            </div>
-          </div>
-          <q-separator class="q-my-sm" />
-          <div class="row">
-            <div class="col-7 text-weight-bold">Total a pagar:</div>
-            <div
-              class="col-5 text-weight-bold"
-              :class="calculoNomina.total_nomina >= 0 ? 'text-green' : 'text-red'"
-            >
-              {{ formatearPesos(calculoNomina.total_nomina) }}
-            </div>
-          </div>
-
-          <q-btn
-            color="green"
-            label="Aprobar y pagar nómina"
-            class="q-mt-md full-width"
-            @click="aprobarNomina"
-            :loading="cargandoNomina"
-          />
-        </q-card-section>
 
         <q-card-actions align="right">
           <q-btn flat label="Cerrar" color="primary" @click="dialogNomina = false" />
@@ -649,18 +372,6 @@
                   />
                 </div>
 
-                <div class="col-12">
-                  <q-select
-                    outlined
-                    rounded
-                    v-model="formulario.placa_asignada"
-                    label="Placas asignadas"
-                    :options="placasOptions"
-                    multiple
-                    use-chips
-                    dense
-                  />
-                </div>
               </div>
             </q-card-section>
           </q-card>
@@ -846,62 +557,6 @@
               </div>
             </q-card-section>
           </q-card>
-
-          <!-- ================= INFORMACIÓN BANCARIA ================= -->
-          <q-card flat bordered class="rounded-borders q-mb-md">
-            <q-card-section>
-              <div class="text-subtitle1 text-primary text-weight-bold q-mb-md">
-                Información bancaria
-              </div>
-
-              <div class="row q-col-gutter-md">
-                <div class="col-12">
-                  <q-select
-                    outlined
-                    rounded
-                    v-model="formulario.banco"
-                    label="Banco"
-                    :options="bancoOptions"
-                    dense
-                  />
-                </div>
-
-                <div class="col-12">
-                  <q-input
-                    outlined
-                    rounded
-                    v-model.trim="formulario.num_cuenta"
-                    label="Número de cuenta"
-                    dense
-                  />
-                </div>
-
-                <div class="col-12">
-                  <q-input
-                    outlined
-                    rounded
-                    v-model="salariobaseFormatted"
-                    label="Salario base"
-                    dense
-                    prefix="$"
-                    @update:model-value="formatearSalarioBase"
-                  />
-                </div>
-
-                <div class="col-12">
-                  <q-input
-                    outlined
-                    rounded
-                    v-model="ssoFormatted"
-                    label="Seguridad social"
-                    prefix="$"
-                    dense
-                    @update:model-value="formatearSSO"
-                  />
-                </div>
-              </div>
-            </q-card-section>
-          </q-card>
         </q-card-section>
 
         <!-- BOTONES -->
@@ -920,10 +575,6 @@
         </q-card-actions>
       </q-card>
     </q-dialog>
-    <!-- </div> -->
-
-    <!-- <q-btn color="primary" :label="'Registrar Usuario'" class="q-mt-md" @click="abrir" /> -->
-
     <q-page-sticky position="bottom-right" :offset="[18, 18]">
       <q-btn fab icon="add" color="primary" @click="abrir" />
     </q-page-sticky>

@@ -1,15 +1,7 @@
-
 <template>
-  <q-layout view="lHh Lpr lFf">
-    <q-page-container>
-        <div id="#app">
-  </div>
-      <router-view />
-    </q-page-container>
-  </q-layout>
+  <router-view />
 </template>
 
-
 <script setup>
-//
+defineOptions({ name: 'App' })
 </script>

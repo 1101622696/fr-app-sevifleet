@@ -2,11 +2,10 @@ import { ref } from 'vue'
 import { Capacitor } from '@capacitor/core'
 import { PushNotifications } from '@capacitor/push-notifications'
 import { FirebaseMessaging } from '@capacitor-firebase/messaging'
-import { useStoreUsuarios } from '../stores/usuarios'
-
+import { useAuthStore } from '../stores/auth'
 export default function useNotifications() {
   const tokenFCM = ref(null)
-  const useUsuario = useStoreUsuarios()
+  const authStore = useAuthStore()
   const notificationsEnabled = ref(false)
 
   // Inicializa las notificaciones solo para móviles
@@ -115,7 +114,7 @@ export default function useNotifications() {
   // Guardar token en el backend
   const guardarTokenEnServidor = async (token) => {
     try {
-      const resultado = await useUsuario.registrarTokenFCM(token)
+      const resultado = await authStore.registrarTokenFcm(token)
       return resultado
     } catch (error) {
       console.error('Error al guardar token en el servidor:', error)

@@ -2,323 +2,74 @@ import { defineStore } from 'pinia'
 import axios from 'axios'
 import { ref } from 'vue'
 import { Notify } from 'quasar'
-import { useStoreUsuarios } from './usuarios'
 
-export const useStoreVehiculos = defineStore(
-  'Vehiculo',
-  () => {
-    let loading = ref(false)
-    let vehiculos = ref([])
+export const useVehiculosStore = defineStore('vehiculos', () => {
+  const vehiculos = ref([])
+  const loading = ref(false)
 
-    const obtenerVehiculos = async () => {
-      const useUsuario = useStoreUsuarios()
-      loading.value = true
-      try {
-        let response = await axios.get(`api/vehiculos/`, {
-          headers: {
-            'x-token': useUsuario.token,
-          },
-        })
-        return response.data
-      } catch (error) {
-        console.error('No se pudo obtener el vehiculo', error)
-        return { resumen: null }
-      } finally {
-        loading.value = false
-      }
+  const listar = async () => {
+    loading.value = true
+    try {
+      const { data } = await axios.get('/api/vehiculos')
+      vehiculos.value = data
+    } catch (error) {
+      console.log(error)
+      Notify.create({ type: 'negative', message: 'Error al cargar vehículos' })
+    } finally {
+      loading.value = false
+    }
+  }
+
+  const listarById = async (id) => {
+    loading.value = true
+    try {
+      const { data } = await axios.get(`/api/vehiculos/${id}`)
+      return data
+    } catch (error) {
+      console.log(error)
+      Notify.create({
+        type: 'negative',
+        message: 'Error al cargar el vehículo',
+      })
+      throw error
+    } finally {
+      loading.value = false
+    }
+  }
+
+  const crear = async (payload) => {
+    const { data } = await axios.post('/api/vehiculos', payload)
+    vehiculos.value.push(data)
+    return data
+  }
+
+  const editar = async (id, payload) => {
+    const { data } = await axios.put(`/api/vehiculos/${id}`, payload)
+    const index = vehiculos.value.findIndex((v) => v.id === id)
+    if (index !== -1) {
+      vehiculos.value[index] = data
+    }
+    return data
+  }
+
+  const desactivar = async (id) => {
+    const { data } = await axios.patch(`/api/vehiculos/${id}/desactivar`)
+
+    const index = vehiculos.value.findIndex((v) => v.id === id)
+    if (index !== -1) {
+      vehiculos.value[index] = data
     }
 
-    const obtenerResumenPorPlaca = async (placa) => {
-      const useUsuario = useStoreUsuarios()
-      loading.value = true
-      try {
-        let response = await axios.get(`api/vehiculos/resumen-solicitante/placa/${placa}`, {
-          headers: {
-            'x-token': useUsuario.token,
-          },
-        })
-        return response.data
-      } catch (error) {
-        console.error('No se pudo obtener el resumen por placa', error)
-        return { resumen: null }
-      } finally {
-        loading.value = false
-      }
-    }
+    return data
+  }
 
-    const obtenerVehiculosOrdenados = async (tipo = 'fecha', orden = 'desc') => {
-      const useUsuario = useStoreUsuarios()
+  const cargaMasiva = async (archivo) => {
+    const formData = new FormData()
+    formData.append('archivo', archivo)
 
-      loading.value = true
-      try {
-        const response = await axios.get(`api/vehiculos/ordenados`, {
-          params: { tipo, orden },
-          headers: {
-            'x-token': useUsuario.token,
-          },
-        })
+    const { data } = await axios.post('/api/vehiculos/carga-masiva', formData)
+    return data
+  }
 
-        return response.data
-      } catch (err) {
-        console.error(`No se pudo obtener los vehiculos ordenados por ${tipo}:`, err)
-        throw err
-      } finally {
-        loading.value = false
-      }
-    }
-
-    const obtenerVehiculosFiltrados = async (tipo, valor) => {
-      const useUsuario = useStoreUsuarios()
-      loading.value = true
-      try {
-        const response = await axios.get(`api/vehiculos/filtrados`, {
-          params: { tipo, valor },
-          headers: {
-            'x-token': useUsuario.token,
-          },
-        })
-        return response.data
-      } catch (err) {
-        console.error(`No se pudo obtener los vehiculos filtrados por ${tipo}:`, err)
-        console.error('Detalles del error:', err.response?.data || err.message)
-        throw err
-      } finally {
-        loading.value = false
-      }
-    }
-
-    const obtenerdatodevehiculo = async (placa) => {
-      const useUsuario = useStoreUsuarios()
-      try {
-        let response = await axios.get(`api/vehiculos/obtenerdatosvehiculo/${placa}`, {
-          headers: {
-            'x-token': useUsuario.token,
-          },
-        })
-        return response.data
-      } catch (error) {
-        console.error('No se pudo obtener los datos del vehiculo', error)
-        return null
-      } finally {
-        loading.value = false
-      }
-    }
-
-    const obtenerResumenVehiculo = async (placa, anio) => {
-      const useUsuario = useStoreUsuarios()
-      try {
-        let response = await axios.get(`api/resumenvehiculo/resumen-vehiculo/${placa}/${anio}`, {
-          headers: {
-            'x-token': useUsuario.token,
-          },
-        })
-        return response.data
-      } catch (error) {
-        console.error('No se pudo obtener los datos del vehiculo', error)
-        return null
-      } finally {
-        loading.value = false
-      }
-    }
-
-    const postVehiculo = async (formData) => {
-      const useUsuario = useStoreUsuarios()
-      try {
-        loading.value = true
-        const response = await axios.post('api/vehiculos/crear', formData, {
-          headers: {
-            'x-token': useUsuario.token,
-          },
-        })
-        Notify.create({
-          message: 'vehiculo creado correctamente',
-          color: 'positive',
-          position: 'bottom',
-        })
-
-        return response
-      } catch (error) {
-        Notify.create({
-          type: 'negative',
-          message: error.response?.data?.mensaje || 'Error al registrar vehiculo',
-        })
-        loading.value = true
-        console.log(error)
-        return error
-      } finally {
-        loading.value = false
-      }
-    }
-
-    const postResumenVehiculoMensual = async (formData) => {
-      const useUsuario = useStoreUsuarios()
-      try {
-        loading.value = true
-        const response = await axios.post(
-          'api/resumenvehiculo/resumen-vehiculo/mensual',
-          formData,
-          {
-            headers: {
-                'x-token': useUsuario.token,
-            },
-          },
-        )
-        Notify.create({
-          message: 'Resumen mensual creado correctamente',
-          color: 'positive',
-          position: 'bottom',
-        })
-
-        return response
-      } catch (error) {
-        Notify.create({
-          type: 'negative',
-          message: error.response?.data?.mensaje || 'Error al registrar resumen mensual',
-        })
-        loading.value = true
-        console.log(error)
-        return error
-      } finally {
-        loading.value = false
-      }
-    }
-
-    const postResumenVehiculoAnual = async (formData) => {
-      const useUsuario = useStoreUsuarios()
-      try {
-        loading.value = true
-        const response = await axios.post('api/resumenvehiculo/resumen-vehiculo/anual', formData, {
-          headers: {
-            'x-token': useUsuario.token,
-          },
-        })
-
-        Notify.create({
-          message: 'Resumen anual creado correctamente',
-          color: 'positive',
-          position: 'bottom',
-        })
-
-        return response
-      } catch (error) {
-        Notify.create({
-          type: 'negative',
-          message: error.response?.data?.mensaje || 'Error al registrar resumen anual',
-        })
-        loading.value = true
-        console.log(error)
-        return error
-      } finally {
-        loading.value = false
-      }
-    }
-
-    const putVehiculo = async (placa, formData) => {
-      const useUsuario = useStoreUsuarios()
-      try {
-        loading.value = true
-        const response = await axios.put(`api/vehiculos/editar/${placa}`, formData, {
-          headers: {
-            'x-token': useUsuario.token,
-          },
-        })
-
-        Notify.create({
-          message: 'Vehiculo editado correctamente',
-          color: 'positive',
-          position: 'bottom',
-        })
-
-        return response
-      } catch (error) {
-        Notify.create({
-          type: 'negative',
-          message: error.response?.data?.mensaje || 'Error al editar vehiculo',
-        })
-        loading.value = true
-        console.log(error)
-        return error
-      } finally {
-        loading.value = false
-      }
-    }
-
-    const putActivarVehiculo = async (placa, formData) => {
-      const useUsuario = useStoreUsuarios()
-      try {
-        loading.value = true
-        const response = await axios.put(`api/vehiculos/activar/${placa}`, formData, {
-          headers: {
-            'x-token': useUsuario.token,
-          },
-        })
-
-        Notify.create({
-          message: 'Vehiculo activado correctamente',
-          color: 'positive',
-          position: 'bottom',
-        })
-
-        return response
-      } catch (error) {
-        Notify.create({
-          type: 'negative',
-          message: error.response?.data?.mensaje || 'Error al activar vehiculo',
-        })
-        loading.value = true
-        console.log(error)
-        return error
-      } finally {
-        loading.value = false
-      }
-    }
-
-    const putDesactivarVehiculo = async (placa, formData) => {
-      const useUsuario = useStoreUsuarios()
-      try {
-        loading.value = true
-        const response = await axios.put(`api/vehiculos/desactivar/${placa}`, formData, {
-          headers: {
-            'x-token': useUsuario.token,
-          },
-        })
-
-        Notify.create({
-          message: 'Vehiculo desactivado correctamente',
-          color: 'positive',
-          position: 'bottom',
-        })
-
-        return response
-      } catch (error) {
-        Notify.create({
-          type: 'negative',
-          message: error.response?.data?.mensaje || 'Error al desactivar vehiculo',
-        })
-        loading.value = true
-        console.log(error)
-        return error
-      } finally {
-        loading.value = false
-      }
-    }
-
-    return {
-      obtenerdatodevehiculo,
-      obtenerResumenVehiculo,
-      obtenerVehiculos,
-      obtenerResumenPorPlaca,
-      obtenerVehiculosFiltrados,
-      obtenerVehiculosOrdenados,
-      postVehiculo,
-      postResumenVehiculoMensual,
-      postResumenVehiculoAnual,
-      putVehiculo,
-      putActivarVehiculo,
-      putDesactivarVehiculo,
-      loading,
-      vehiculos,
-    }
-  },
-  { persist: true },
-)
+  return { vehiculos, loading, listar, listarById, crear, editar, desactivar, cargaMasiva }
+})

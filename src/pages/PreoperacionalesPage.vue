@@ -193,13 +193,6 @@
     </span>
   </div>
 
-  <div class="detalle-fila">
-    <span class="detalle-label">Galones</span>
-    <span class="detalle-valor">
-      {{ detallesPreoperacional.galones }}
-    </span>
-  </div>
-
   <!-- SECCIÓN 1 -->
   <div class="seccion-titulo q-mt-md">
     Motor y fluidos
@@ -273,39 +266,6 @@
     </span>
   </div>
 
-  <!-- SECCIÓN 3 -->
-  <div class="seccion-titulo q-mt-md">
-    Acople y quinta rueda
-  </div>
-
-  <div class="detalle-fila">
-    <span class="detalle-label">Quinta rueda lubricada</span>
-    <span class="detalle-valor">
-      {{ detallesPreoperacional.quinta_rueda }}
-    </span>
-  </div>
-
-  <div class="detalle-fila">
-    <span class="detalle-label">Pasador rey asegurado</span>
-    <span class="detalle-valor">
-      {{ detallesPreoperacional.pasador_rey }}
-    </span>
-  </div>
-
-  <div class="detalle-fila">
-    <span class="detalle-label">Mangueras aire</span>
-    <span class="detalle-valor">
-      {{ detallesPreoperacional.mangueras_aire }}
-    </span>
-  </div>
-
-  <div class="detalle-fila">
-    <span class="detalle-label">Seguro del acople</span>
-    <span class="detalle-valor">
-      {{ detallesPreoperacional.seguro_acople }}
-    </span>
-  </div>
-
   <!-- SECCIÓN 4 -->
   <div class="seccion-titulo q-mt-md">
     Sistema de frenos
@@ -369,13 +329,6 @@
     <span class="detalle-label">Luces freno</span>
     <span class="detalle-valor">
       {{ detallesPreoperacional.luces_freno }}
-    </span>
-  </div>
-
-  <div class="detalle-fila">
-    <span class="detalle-label">Luces remolque</span>
-    <span class="detalle-valor">
-      {{ detallesPreoperacional.luces_remolque }}
     </span>
   </div>
 
@@ -550,7 +503,7 @@
                 </div>
 
                 <div class="row q-col-gutter-md">
-                  <div class="col-12">
+                  <!-- <div class="col-12">
                     <q-select
                       filled
                       rounded
@@ -563,7 +516,7 @@
                       emit-value
                       map-options
                     />
-                  </div>
+                  </div> -->
 
                   <div class="col-12 col-sm-6">
                     <q-input
@@ -587,16 +540,6 @@
                     />
                   </div>
 
-                  <div class="col-12 col-sm-6">
-                    <q-input
-                      filled
-                      rounded
-                      bg-color="white"
-                      v-model.trim="formulario.galones"
-                      label="Galones"
-                      type="number"
-                    />
-                  </div>
                 </div>
               </q-card-section>
             </q-card>
@@ -641,30 +584,6 @@
                       ['sin_fugas', 'Sin fugas hidráulicas'],
                       ['cambios_suave', 'Cambios entran suavemente'],
                       ['sin_ruidos', 'Sin ruidos anormales en diferencial'],
-                    ]"
-                    :key="campo[0]"
-                  >
-                    <CampoPreoperacional v-model="formulario[campo[0]]" :label="campo[1]" />
-                  </div>
-                </div>
-              </q-card-section>
-            </q-card>
-
-            <!-- ACOPLE Y QUINTA RUEDA -->
-            <q-card flat bordered class="rounded-borders q-mb-lg shadow-1">
-              <q-card-section>
-                <div class="text-subtitle1 text-primary text-weight-bold q-mb-md">
-                  🛞Acople y quinta ruida
-                </div>
-
-                <div class="row q-col-gutter-md">
-                  <div
-                    class="col-12"
-                    v-for="campo in [
-                      ['quinta_rueda', 'Quinta rueda lubricada'],
-                      ['pasador_rey', 'Pasador rey correctamente asegurado'],
-                      ['mangueras_aire', 'Mangueras aire y cable eléctrico en buen estado'],
-                      ['seguro_acople', 'Seguro del acople verificado'],
                     ]"
                     :key="campo[0]"
                   >
@@ -737,7 +656,6 @@
                       ['luces_altas_bajas', 'Luces altas y bajas'],
                       ['direccionales', 'Direccionales'],
                       ['luces_freno', 'Luces de freno'],
-                      ['luces_remolque', 'Luces del remolque'],
                       ['testigo_tablero', 'Testigos del tablero'],
                     ]"
                     :key="campo[0]"
@@ -784,10 +702,8 @@
                   <div
                     class="col-12"
                     v-for="campo in [
-                      ['extintor_trailer', 'Extintor trailer'],
                       ['kit_carretera', 'Kit carretera'],
                       ['senalizacion_conduzco', 'Señalización conduzco'],
-                      ['estado_carpa', 'Estado carpa'],
                       ['refrigerante', 'Refrigerante'],
                       ['pito', 'Pito/Bocina'],
                       ['alarma_retroceso', 'Alarma retroceso'],
@@ -915,7 +831,6 @@ const estadoInicial = {
   odometro: '',
   nivel_agua: '',
   nivel_aceite: '',
-  galones: '',
   fugas_visibles: '',
   presion_frenos: '',
   fugas_audibles: '',
@@ -925,7 +840,6 @@ const estadoInicial = {
   luces_altas_bajas: '',
   direccionales: '',
   luces_freno: '',
-  luces_remolque: '',
   testigo_tablero: '',
   filtro_aire: '',
   volante: '',
@@ -934,14 +848,11 @@ const estadoInicial = {
   sin_ruidos: '',
   cinturon_seguridad: '',
   espejos: '',
-  extintor_cabezote: '',
-  extintor_trailer: '',
+  extintor: '',
   botiquin: '',
   triangulos_reflectivos: '',
   kit_carretera: '',
   senalizacion_conduzco: '',
-  correas: '',
-  estado_carpa: '',
   refrigerante: '',
   pito: '',
   alarma_retroceso: '',
@@ -949,10 +860,6 @@ const estadoInicial = {
   desgaste_llantas: '',
   tuercas_ajustadas: '',
   suspension_fisuras: '',
-  quinta_rueda: '',
-  pasador_rey: '',
-  mangueras_aire: '',
-  seguro_acople: '',
   placas_visibles: '',
   archivos: [],
 }

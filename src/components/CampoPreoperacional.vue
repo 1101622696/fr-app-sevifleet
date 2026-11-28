@@ -1,4 +1,3 @@
-<!-- CampoPreoperacional.vue -->
 <template>
   <div class="campo-preoperacional">
     <div class="text-caption text-grey-7 q-mb-xs">{{ label }}</div>
@@ -27,7 +26,7 @@
 import { ref, watch, onMounted } from 'vue'
 
 const props = defineProps({
-  modelValue: String,
+  modelValue: { type: String, default: '' }, // evita warning de prop sin default
   label: String,
   dense: Boolean,
 })
@@ -36,7 +35,7 @@ const emit = defineEmits(['update:modelValue'])
 
 const valorInterno = ref(
   props.modelValue === 'Cumple' ? 'cumple' :
-  (props.modelValue && props.modelValue !== '') ? 'no_cumple' : 'cumple' // ← 'cumple' en lugar de null
+  (props.modelValue && props.modelValue !== '') ? 'no_cumple' : 'cumple'
 )
 const notaInterna = ref(
   props.modelValue && props.modelValue !== 'Cumple' && props.modelValue !== '' 

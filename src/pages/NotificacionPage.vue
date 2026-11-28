@@ -37,16 +37,15 @@
 
 <script setup>
 import { useQuasar } from 'quasar';
-// import { onMounted } from 'vue';
-import { useStoreUsuarios } from '../stores/usuarios';
 import useNotifications from 'src/composables/useNotifications';
+import { useAuthStore } from '../stores/auth'
 
 const $q = useQuasar();
-const usuariosStore = useStoreUsuarios();
+const authStore = useAuthStore()
 const { inicializarNotificaciones, notificationsEnabled } = useNotifications();
 
 const solicitarPermiso = async () => {
-  if (!usuariosStore.isAuthenticated) {
+  if (!authStore.isAuthenticated) {
     $q.notify({ message: 'Inicia sesión para activar notificaciones', color: 'negative' });
     return;
   }

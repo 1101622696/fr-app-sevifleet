@@ -1,178 +1,92 @@
 <template>
+  <!-- Diseño original (fondo e inputs con efecto vidrio). Solo cambió la lógica: login por cédula -->
   <div class="todo">
     <div class="body">
       <section>
-        <form @submit.prevent="iniciar">
+        <form autocomplete="on" @submit.prevent="iniciar">
           <h1>Inicio</h1>
           <div class="inputbox">
-            <input type="email" required v-model="email" />
-            <label for="">Usuario</label>
+            <input
+              v-model.trim="cedula"
+              type="text"
+              inputmode="numeric"
+              autocomplete="username"
+              maxlength="15"
+              required
+            />
+            <label>Cédula</label>
           </div>
           <div class="inputbox password-box">
-            <input :type="passwordFieldType" required v-model="passwordLogin" />
-            <label for="">Contraseña</label>
+            <input
+              v-model="password"
+              :type="passwordVisible ? 'text' : 'password'"
+              autocomplete="current-password"
+              required
+            />
+            <label>Contraseña</label>
             <i
-              :class="['eye-icon', passwordVisible ? 'fas fa-eye-slash' : 'fas fa-eye']"
-              @click="togglePasswordVisibility"
+              :class="['eye-icon', passwordVisible ? 'las la-eye-slash' : 'las la-eye']"
+              role="button"
+              :aria-label="passwordVisible ? 'Ocultar contraseña' : 'Mostrar contraseña'"
+              @click="passwordVisible = !passwordVisible"
             ></i>
           </div>
-          <button type="submit">Iniciar</button>
+          <button type="submit" :disabled="cargando">{{ cargando ? 'Ingresando...' : 'Iniciar' }}</button>
           <div class="register"></div>
-          <button class="btrecuperar" @click="activador()">¿Olvidaste la contraseña?</button>
+          <button type="button" class="btrecuperar" @click="olvidoPassword">¿Olvidaste la contraseña?</button>
         </form>
       </section>
-      <div class="recuperarcontrasena" v-if="vifRecontrasena">
-        <div class="divbtx">
-          <button type="submit" class="btx" @click="cerrar()">X</button>
-        </div>
-        <div class="inputbox">
-          <input type="email" required v-model="emailrecuperador" />
-          <label for="">Ingresar correo</label>
-        </div>
-        <button type="submit" @click="recuperar()">Recuperar contraseña</button>
-      </div>
-
-      <!-- Paso 2: verificar código -->
-      <div class="recuperarcontrasena" v-if="vifVerificarCodigo">
-        <div class="divbtx">
-          <button type="button" class="btx" @click="cerrar()">X</button>
-        </div>
-        <div class="inputbox">
-          <input type="text" required v-model="codigoIngresado" />
-          <label>Código recibido</label>
-        </div>
-        <button type="button" @click="verificarCodigo()">Verificar código</button>
-      </div>
-
-      <!-- Paso 3: nueva contraseña -->
-      <div class="recuperarcontrasena" v-if="vifNuevaPassword">
-        <div class="divbtx">
-          <button type="button" class="btx" @click="cerrar()">X</button>
-        </div>
-        <div class="inputbox">
-          <input type="password" required v-model="nuevaPassword" />
-          <label>Nueva contraseña</label>
-        </div>
-        <div class="inputbox">
-          <input type="password" required v-model="confirmarPassword" />
-          <label>Confirmar contraseña</label>
-        </div>
-        <button type="button" @click="cambiarPassword()">Cambiar contraseña</button>
-      </div>
     </div>
   </div>
 </template>
 
 <script setup>
-import { ref, computed } from 'vue'
-import { useStoreUsuarios } from '../stores/usuarios'
+import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useQuasar } from 'quasar'
+import { useAuthStore } from 'src/stores/auth'
+import { mensajeDeError } from 'src/utils/errores'
 
-const router = useRouter()
-const UseUsuario = useStoreUsuarios()
-const email = ref('')
-const passwordLogin = ref('')
-const passwordVisible = ref(false)
 const $q = useQuasar()
-const vifRecontrasena = ref(false)
-const emailrecuperador = ref('')
+const router = useRouter()
+const auth = useAuthStore()
 
-// Paso 2: verificar código
-const vifVerificarCodigo = ref(false)
-const codigoIngresado = ref('')
-
-// Paso 3: nueva contraseña
-const vifNuevaPassword = ref(false)
-const nuevaPassword = ref('')
-const confirmarPassword = ref('')
-
-const passwordFieldType = computed(() => (passwordVisible.value ? 'text' : 'password'))
-const togglePasswordVisibility = () => {
-  passwordVisible.value = !passwordVisible.value
-}
-
-function mostrarMensajeError(mensaje) {
-  $q.notify({ type: 'negative', message: mensaje, position: 'bottom-right' })
-}
-function mostrarMensajeExito(mensaje) {
-  $q.notify({ type: 'positive', message: mensaje, position: 'bottom-right' })
-}
+const cedula = ref('')
+const password = ref('')
+const passwordVisible = ref(false)
+const cargando = ref(false)
 
 const iniciar = async () => {
-  if (email.value === '' || passwordLogin.value === '') {
-    mostrarMensajeError('El correo y la contraseña son obligatorios')
+  if (!cedula.value || !password.value) {
+    $q.notify({ type: 'negative', message: 'La cédula y la contraseña son obligatorias' })
     return
   }
+
+  cargando.value = true
   try {
-    const res = await UseUsuario.login(email.value, passwordLogin.value)
-    if (res && res.status === 200) {
-      router.push('/IndexPage')
-    } else {
-      mostrarMensajeError('Correo o contraseña incorrectos')
+    const resultado = await auth.login(cedula.value, password.value)
+    if (resultado === 'cambio_password') {
+      router.replace('/cambiar-password-inicial')
+      return
     }
+    $q.notify({ type: 'positive', message: `Bienvenido, ${auth.usuario.nombre}` })
+    router.replace(auth.rutaInicio)
   } catch (error) {
-    console.log(error)
+    $q.notify({ type: 'negative', message: mensajeDeError(error, 'No fue posible iniciar sesión') })
+  } finally {
+    cargando.value = false
   }
 }
 
-function activador() {
-  vifRecontrasena.value = true
-}
-function cerrar() {
-  vifRecontrasena.value = false
-  vifVerificarCodigo.value = false
-  vifNuevaPassword.value = false
-  emailrecuperador.value = ''
-  codigoIngresado.value = ''
-  nuevaPassword.value = ''
-  confirmarPassword.value = ''
-}
-
-async function recuperar() {
-  if (!emailrecuperador.value) {
-    mostrarMensajeError('Ingrese correo electrónico')
-    return
-  }
-  const res = await UseUsuario.solicitarRecuperacion(emailrecuperador.value)
-  if (res?.status === 200) {
-    mostrarMensajeExito('Código enviado al correo')
-    vifRecontrasena.value = false
-    vifVerificarCodigo.value = true
-  }
-}
-
-async function verificarCodigo() {
-  if (!codigoIngresado.value) {
-    mostrarMensajeError('Ingrese el código')
-    return
-  }
-  const res = await UseUsuario.verificarCodigo(emailrecuperador.value, codigoIngresado.value)
-  if (res?.status === 200) {
-    mostrarMensajeExito('Código correcto')
-    vifVerificarCodigo.value = false
-    vifNuevaPassword.value = true
-  }
-}
-
-async function cambiarPassword() {
-  if (!nuevaPassword.value || !confirmarPassword.value) {
-    mostrarMensajeError('Complete los campos')
-    return
-  }
-  if (nuevaPassword.value !== confirmarPassword.value) {
-    mostrarMensajeError('Las contraseñas no coinciden')
-    return
-  }
-  const res = await UseUsuario.cambiarPassword(
-    emailrecuperador.value,
-    codigoIngresado.value,
-    nuevaPassword.value,
-  )
-  if (res?.status === 200) {
-    mostrarMensajeExito('Contraseña actualizada correctamente')
-    cerrar()
-  }
+// No hay recuperación por correo: muchos conductores no tienen correo.
+// El administrador restablece la contraseña desde el panel.
+const olvidoPassword = () => {
+  $q.dialog({
+    title: '¿Olvidaste tu contraseña?',
+    message:
+      'Comunícate con el área de transportes. Un administrador restablecerá tu contraseña y podrás entrar con tu cédula.',
+    ok: { label: 'Entendido', flat: true },
+  })
 }
 
 defineOptions({ name: 'LoginPage' })
@@ -202,12 +116,9 @@ defineOptions({ name: 'LoginPage' })
   right: 10px;
   top: 50%;
   transform: translateY(-50%);
-  color: #aaa;
+  color: #fff;
+  font-size: 1.4rem;
   z-index: 2;
-}
-
-.eye-icon:hover {
-  color: #333;
 }
 
 .body {
@@ -215,13 +126,14 @@ defineOptions({ name: 'LoginPage' })
   align-items: center;
   justify-content: center;
   min-height: 100vh;
-  background: url('https://i.postimg.cc/jqP7ssKC/Whats-App-Image-2026-04-18-at-8-53-59-PM.png')
-    no-repeat center;
+  padding: 16px;
+  background: url('https://i.postimg.cc/jqP7ssKC/Whats-App-Image-2026-04-18-at-8-53-59-PM.png') no-repeat center;
   background-size: cover;
 }
 
 section {
   position: relative;
+  width: 100%;
   max-width: 400px;
   background-color: transparent;
   border: 2px solid rgba(255, 255, 255, 0.5);
@@ -231,6 +143,10 @@ section {
   justify-content: center;
   align-items: center;
   padding: 2rem 3rem;
+}
+
+form {
+  width: 100%;
 }
 
 .inputbox input {
@@ -244,14 +160,6 @@ section {
   color: #fff;
 }
 
-.inputbox i {
-  position: absolute;
-  right: 8px;
-  color: #fff;
-  font-size: 1.2rem;
-  top: 20px;
-}
-
 h1 {
   font-size: 2rem;
   color: #fff;
@@ -261,7 +169,6 @@ h1 {
 .inputbox {
   position: relative;
   margin: 30px 0;
-  max-width: 310px;
   border-bottom: 2px solid #fff;
 }
 
@@ -298,21 +205,13 @@ button:hover {
   background-color: rgba(255, 255, 255, 0.5);
 }
 
+button:disabled {
+  opacity: 0.7;
+  cursor: wait;
+}
+
 .register {
-  font-size: 0.9rem;
-  color: #fff;
-  text-align: center;
   margin: 25px 0 10px;
-}
-
-.register p a {
-  text-decoration: none;
-  color: #fff;
-  font-weight: 600;
-}
-
-.register p a:hover {
-  text-decoration: underline;
 }
 
 .btrecuperar {
@@ -327,38 +226,9 @@ button:hover {
   color: black;
 }
 
-.recuperarcontrasena {
-  position: absolute;
-  max-width: 405px;
-  background-color: transparent;
-  border: 2px solid rgba(255, 255, 255, 0.5);
-  border-radius: 20px;
-  backdrop-filter: blur(55px);
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: center;
-  padding: 2rem 3rem;
-  height: 38vmax;
-}
-
-.btx {
-  position: absolute;
-  font-size: medium;
-  color: rgb(255, 255, 255);
-  background-color: #ffffff00;
-  width: 3vmax;
-  top: 1%;
-  right: 1%;
-}
-
-.btx:hover {
-  background-color: #ffffff00;
-  color: black;
-}
-
-.divbtx {
-  display: flex;
-  justify-content: right;
+@media (max-width: 480px) {
+  section {
+    padding: 1.5rem 1.5rem;
+  }
 }
 </style>
